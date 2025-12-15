@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="Multi-Armed Bandit Problem Tutorial - LAB-1 BCSE432E by SHREYAS KUMAR (23BAI1008)">
+    <meta name="author" content="SHREYAS KUMAR - 23BAI1008">
+    <meta name="repository" content="https://github.com/shkshreyas/Reinforcement-Learning">
+    <title>Multi-Armed Bandit Problem | SHREYAS KUMAR - 23BAI1008</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-user-select: text;
+            -moz-user-select: text;
+            -ms-user-select: text;
+            user-select: text;
+        }
+
+        :root {
+            --primary-gradient: linear-gradient(135deg, #0a6c5e 0%, #1a9d8a 100%);
+            --secondary-gradient: linear-gradient(135deg, #bb7918 0%, #f59e3e 100%);
+            --accent-gradient: linear-gradient(135deg, #ff3300 0%, #ff6b45 100%);
+            --dark-bg: #0f1419;
+            --darker-bg: #0a0e13;
+            --card-bg: rgba(255, 255, 255, 0.03);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --text-primary: #e8eaed;
+            --text-secondary: #9aa0a6;
+            --code-bg: rgba(26, 157, 138, 0.08);
+            --code-border: rgba(26, 157, 138, 0.2);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--dark-bg);
+            color: var(--text-primary);
+            line-height: 1.7;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Watermark - Non-editable */
+        body::before {
+            content: 'SHREYAS KUMAR • 23BAI1008 • BCSE432E';
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-45deg);
+            font-size: 3rem;
+            font-weight: 900;
+            color: rgba(26, 157, 138, 0.03);
+            z-index: 0;
+            pointer-events: none;
+            white-space: nowrap;
+            letter-spacing: 0.5rem;
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+
+        /* Animated Background */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background:
+                radial-gradient(circle at 20% 50%, rgba(10, 108, 94, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(187, 121, 24, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 40% 20%, rgba(255, 51, 0, 0.08) 0%, transparent 50%);
+        }
+
+        /* Content wrapper to be above watermark */
+        .content-wrapper {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header */
+        header {
+            background: rgba(15, 20, 25, 0.9);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--card-border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            padding: 1rem 0;
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .student-info {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 0.25rem;
+            font-size: 0.9rem;
+            position: relative;
+        }
+
+        .student-info::before {
+            content: '';
+            position: absolute;
+            top: -5px;
+            left: -10px;
+            right: -10px;
+            bottom: -5px;
+            background: linear-gradient(135deg, rgba(26, 157, 138, 0.1), rgba(187, 121, 24, 0.1));
+            border-radius: 8px;
+            z-index: -1;
+        }
+
+        .student-name {
+            font-weight: 700;
+            color: #1a9d8a;
+            user-select: none;
+            -webkit-user-select: none;
+            letter-spacing: 2px;
+        }
+
+        .student-reg {
+            font-weight: 600;
+            color: #f59e3e;
+            font-family: 'JetBrains Mono', monospace;
+            user-select: none;
+            -webkit-user-select: none;
+            letter-spacing: 1px;
+        }
+
+        .github-link {
+            padding: 0.75rem 1.5rem;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            color: var(--text-primary);
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .github-link:hover {
+            background: var(--primary-gradient);
+            border-color: transparent;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(26, 157, 138, 0.3);
+        }
+
+        /* Hero Section */
+        .hero {
+            max-width: 1200px;
+            margin: 4rem auto;
+            padding: 0 2rem;
+            text-align: center;
+            position: relative;
+        }
+
+        .hero h1 {
+            font-size: 3.5rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            background: linear-gradient(135deg, #1a9d8a 0%, #bb7918 50%, #ff3300 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1.2;
+        }
+
+        .hero .subtitle {
+            font-size: 1.25rem;
+            color: var(--text-secondary);
+            max-width: 800px;
+            margin: 0 auto 1rem;
+        }
+
+        .lab-badge {
+            display: inline-block;
+            padding: 0.5rem 1.5rem;
+            background: rgba(26, 157, 138, 0.15);
+            border: 2px solid #1a9d8a;
+            border-radius: 25px;
+            color: #1a9d8a;
+            font-weight: 600;
+            font-size: 0.95rem;
+            margin-bottom: 2rem;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Container */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem 4rem;
+        }
+
+        /* Section */
+        .section {
+            margin-bottom: 4rem;
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .section h2 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            color: var(--text-primary);
+            position: relative;
+            padding-left: 1.5rem;
+        }
+
+        .section h2::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 6px;
+            height: 60%;
+            background: var(--primary-gradient);
+            border-radius: 3px;
+        }
+
+        .section h3 {
+            font-size: 1.75rem;
+            font-weight: 600;
+            margin: 2rem 0 1rem;
+            color: var(--text-primary);
+        }
+
+        .section p {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+        }
+
+        /* Algorithm Card */
+        .algorithm-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 2.5rem;
+            margin-bottom: 3rem;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .algorithm-card:hover {
+            border-color: rgba(26, 157, 138, 0.4);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+            transform: translateY(-5px);
+        }
+
+        .algorithm-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .algorithm-title {
+            font-size: 1.75rem;
+            font-weight: 700;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .badge {
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .badge-explore {
+            background: rgba(26, 157, 138, 0.15);
+            color: #1a9d8a;
+            border: 1px solid rgba(26, 157, 138, 0.3);
+        }
+
+        .badge-exploit {
+            background: rgba(187, 121, 24, 0.15);
+            color: #f59e3e;
+            border: 1px solid rgba(187, 121, 24, 0.3);
+        }
+
+        /* Code Block */
+        .code-block {
+            background: var(--darker-bg);
+            border: 1px solid var(--code-border);
+            border-radius: 16px;
+            margin: 1.5rem 0;
+            overflow: hidden;
+        }
+
+        .code-header {
+            background: rgba(26, 157, 138, 0.1);
+            padding: 1rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--code-border);
+        }
+
+        .code-language {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #1a9d8a;
+        }
+
+        .copy-button {
+            padding: 0.5rem 1rem;
+            background: rgba(26, 157, 138, 0.2);
+            border: 1px solid rgba(26, 157, 138, 0.3);
+            border-radius: 8px;
+            color: #1a9d8a;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .copy-button:hover {
+            background: rgba(26, 157, 138, 0.3);
+            transform: scale(1.05);
+        }
+
+        pre {
+            margin: 0;
+            padding: 1.5rem;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        code {
+            font-family: 'JetBrains Mono', monospace;
+            color: #e8eaed;
+        }
+
+        /* Syntax Highlighting */
+        .keyword {
+            color: #ff79c6;
+        }
+
+        .function {
+            color: #50fa7b;
+        }
+
+        .string {
+            color: #f1fa8c;
+        }
+
+        .number {
+            color: #bd93f9;
+        }
+
+        .comment {
+            color: #6272a4;
+            font-style: italic;
+        }
+
+        .variable {
+            color: #8be9fd;
+        }
+
+        .operator {
+            color: #ff6b45;
+        }
+
+        /* Info Box */
+        .info-box {
+            background: rgba(26, 157, 138, 0.1);
+            border-left: 4px solid #1a9d8a;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin: 2rem 0;
+        }
+
+        .info-box p {
+            margin: 0;
+            color: var(--text-primary);
+        }
+
+        /* Image Container */
+        .image-container {
+            margin: 2.5rem 0;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid var(--card-border);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            background: var(--card-bg);
+        }
+
+        .image-container img {
+            width: 100%;
+            height: auto;
+            display: block;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .image-caption {
+            padding: 1.25rem 1.5rem;
+            background: rgba(0, 0, 0, 0.2);
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .image-caption strong {
+            color: #1a9d8a;
+            font-weight: 600;
+        }
+
+        /* List Styling */
+        ul,
+        ol {
+            margin: 1rem 0 1.5rem 2rem;
+            color: var(--text-secondary);
+        }
+
+        li {
+            margin-bottom: 0.75rem;
+            font-size: 1.05rem;
+        }
+
+        /* Footer */
+        footer {
+            background: rgba(15, 20, 25, 0.9);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid var(--card-border);
+            padding: 2rem 0;
+            margin-top: 4rem;
+            text-align: center;
+        }
+
+        .footer-watermark {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .footer-watermark .name {
+            color: #1a9d8a;
+            letter-spacing: 3px;
+        }
+
+        .footer-watermark .reg {
+            color: #f59e3e;
+            font-family: 'JetBrains Mono', monospace;
+            letter-spacing: 2px;
+        }
+
+        footer p {
+            color: var(--text-secondary);
+            margin: 0.5rem 0;
+        }
+
+        footer a {
+            color: #1a9d8a;
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        footer a:hover {
+            text-decoration: underline;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+
+            .section h2 {
+                font-size: 2rem;
+            }
+
+            .algorithm-card {
+                padding: 1.5rem;
+            }
+
+            .header-content {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .student-info {
+                align-items: flex-start;
+            }
+        }
+
+        /* Prevent copying of watermark elements */
+        .no-copy {
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            pointer-events: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-animation"></div>
+
+    <div class="content-wrapper">
+        <header>
+            <div class="header-content">
+                <div class="logo">MAB Tutorial</div>
+                <div class="student-info no-copy">
+                    <div class="student-name">SHREYAS KUMAR</div>
+                    <div class="student-reg">23BAI1008</div>
+                </div>
+                <a href="https://github.com/shkshreyas/Reinforcement-Learning" class="github-link" target="_blank">View
+                    on GitHub</a>
+            </div>
+        </header>
+
+        <section class="hero">
+            <div class="lab-badge no-copy">LAB-1 | BCSE432E | Reinforcement Learning</div>
+            <h1>Multi-Armed Bandit Problem</h1>
+            <p class="subtitle">How to maximize performance in A/B testing when you have limited prior information about
+                users. Explore different algorithms and find the optimal solution for the exploration-exploitation
+                trade-off.</p>
+        </section>
+
+        <main class="container">
+            <!-- Introduction -->
+            <section class="section">
+                <h2>What is Multi-Armed Bandit Problem?</h2>
+                <p>This is a classic case that comes up in various areas, from marketing to medical trials: How do you
+                    give a user what they want before you have a relationship with them? What about the case where you
+                    don't even know much about the affinity for a user to an item or treatment you're giving the user,
+                    as in a medical trial of several drugs or supplements?</p>
+
+                <p>We'll show you how to approach these problems, and how a Multi-Armed Bandit with Thompson Sampling is
+                    generally the best choice. That's a lot of words. Let's slow down and start with something simple.
+                </p>
+
+                <div class="info-box">
+                    <p><strong>Key Definitions:</strong></p>
+                    <ul>
+                        <li><strong>CTR (Click Through Rate):</strong> The ratio of how many times an ad was clicked vs.
+                            the number of impressions. For example, if an ad has been shown 100 times and clicked 10
+                            times, CTR = 10/100 = 0.1</li>
+                        <li><strong>Regret:</strong> The difference between the highest possible CTR and the CTR shown.
+                            Each time we show a suboptimal ad, we accumulate regret.</li>
+                    </ul>
+                </div>
+
+                <h3>The Problem</h3>
+                <p>Imagine you are running a marketing campaign for your website and have two ads to choose from. The
+                    objective is to show the ad with highest click-through rate (CTR) value to drive the highest traffic
+                    possible. But you don't have any prior information about how either of these ads will perform. What
+                    would be your approach?</p>
+
+                <p>There's a method for this very problem; it's called the <strong>multi-armed bandit (MAB)</strong>.
+                    Essentially, the MAB algorithm is a near-optimal method for solving the explore-exploit trade-off
+                    dilemma that occurs when we don't know whether to explore possible options to find the one with the
+                    best payoff or exploit an option that we feel is the best.</p>
+
+                <h3>Algorithms We'll Explore</h3>
+                <ol>
+                    <li><strong>Random Selection</strong></li>
+                    <li><strong>Epsilon Greedy</strong></li>
+                    <li><strong>Thompson Sampling</strong></li>
+                    <li><strong>Upper Confidence Bound (UCB1)</strong></li>
+                </ol>
+            </section>
+
+            <!-- Setup Code -->
+            <section class="section">
+                <h2>Setup & Import Libraries</h2>
+                <p>First, let's import the necessary Python libraries we'll use for our simulations:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-language">Python</span>
+                        <button class="copy-button" onclick="copyCode(this)">Copy</button>
+                    </div>
+                    <pre><code><span class="comment"># Multi-Armed Bandit Implementation</span>
+<span class="comment"># Student: SHREYAS KUMAR (23BAI1008)</span>
+
+<span class="keyword">import</span> numpy <span class="keyword">as</span> np
+<span class="keyword">import</span> pandas <span class="keyword">as</span> pd
+<span class="keyword">from</span> scipy.stats <span class="keyword">import</span> beta, bernoulli
+<span class="keyword">import</span> matplotlib.pyplot <span class="keyword">as</span> plt
+<span class="keyword">import</span> random
+<span class="keyword">import</span> math
+
+<span class="comment"># Set up the experiment parameters</span>
+n = <span class="number">1000</span>  <span class="comment"># Number of trials for each algorithm</span>
+ads = [<span class="string">'A'</span>, <span class="string">'B'</span>]
+ACTUAL_CTR = {<span class="string">'A'</span>: <span class="number">0.28</span>, <span class="string">'B'</span>: <span class="number">0.65</span>}  <span class="comment"># True CTR values</span></code></pre>
+                </div>
+            </section>
+
+            <!-- Random Selection -->
+            <section class="section">
+                <div class="algorithm-card">
+                    <div class="algorithm-header">
+                        <h3 class="algorithm-title">1. Random Selection</h3>
+                        <div>
+                            <span class="badge badge-explore">0% Exploration</span>
+                            <span class="badge badge-exploit">100% Random</span>
+                        </div>
+                    </div>
+
+                    <p>Let's start with the most naïve approach - Random Selection. The Random Selection algorithm
+                        doesn't do any exploration or exploitation – it just chooses randomly the ad to show. You can
+                        think of it as a coin flip.</p>
+
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-language">Python - Random Selection Algorithm</span>
+                            <button class="copy-button" onclick="copyCode(this)">Copy</button>
+                        </div>
+                        <pre><code><span class="keyword">def</span> <span class="function">random_selection</span>(n=<span class="number">1000</span>):
+    regret = <span class="number">0</span>
+    total_reward = <span class="number">0</span>
+    regret_list = []
+    chosen_ads = []
+    
+    impressions = {<span class="string">'A'</span>: <span class="number">0</span>, <span class="string">'B'</span>: <span class="number">0</span>}
+    clicks = {<span class="string">'A'</span>: <span class="number">0</span>, <span class="string">'B'</span>: <span class="number">0</span>}
+    
+    <span class="keyword">for</span> i <span class="keyword">in</span> <span class="function">range</span>(n):
+        <span class="comment"># Randomly choose ad (50-50)</span>
+        random_ad = np.random.choice(ads, p=[<span class="number">0.5</span>, <span class="number">0.5</span>])
+        chosen_ads.append(random_ad)
+        
+        impressions[random_ad] += <span class="number">1</span>
+        did_click = bernoulli.rvs(ACTUAL_CTR[random_ad])
+        
+        <span class="keyword">if</span> did_click:
+            clicks[random_ad] += <span class="number">1</span>
+        
+        <span class="comment"># Calculate regret</span>
+        regret += <span class="function">max</span>(ACTUAL_CTR.values()) - ACTUAL_CTR[random_ad]
+        regret_list.append(regret)
+        total_reward += did_click
+    
+    <span class="keyword">return</span> {
+        <span class="string">'reward'</span>: total_reward,
+        <span class="string">'regret'</span>: regret,
+        <span class="string">'chosen_ads'</span>: chosen_ads
+    }</code></pre>
+                    </div>
+
+                    <div class="info-box">
+                        <p><strong>Key Takeaway:</strong> Both ads are shown equally (~50% each) and regret accumulates
+                            linearly. This is our baseline for comparison.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Epsilon Greedy -->
+            <section class="section">
+                <div class="algorithm-card">
+                    <div class="algorithm-header">
+                        <h3 class="algorithm-title">2. Epsilon Greedy</h3>
+                        <div>
+                            <span class="badge badge-explore">~5% Exploration</span>
+                            <span class="badge badge-exploit">~95% Exploitation</span>
+                        </div>
+                    </div>
+
+                    <p>The Epsilon-Greedy algorithm improves upon random selection by following this two-phase strategy:
+                    </p>
+                    <ol>
+                        <li>Run initial exploration (100 random trials)</li>
+                        <li>Choose the winning ad based on initial results</li>
+                        <li>Show winner (1-ε)% of time, explore ε% of time</li>
+                    </ol>
+
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-language">Python - Epsilon Greedy Algorithm</span>
+                            <button class="copy-button" onclick="copyCode(this)">Copy</button>
+                        </div>
+                        <pre><code><span class="keyword">def</span> <span class="function">epsilon_greedy</span>(n=<span class="number">1000</span>, epsilon=<span class="number">0.05</span>, n_init=<span class="number">100</span>):
+    <span class="comment"># Phase 1: Initial Exploration</span>
+    impressions = {<span class="string">'A'</span>: <span class="number">0</span>, <span class="string">'B'</span>: <span class="number">0</span>}
+    clicks = {<span class="string">'A'</span>: <span class="number">0</span>, <span class="string">'B'</span>: <span class="number">0</span>}
+    
+    <span class="keyword">for</span> i <span class="keyword">in</span> <span class="function">range</span>(n_init):
+        ad = np.random.choice(ads, p=[<span class="number">0.5</span>, <span class="number">0.5</span>])
+        impressions[ad] += <span class="number">1</span>
+        did_click = bernoulli.rvs(ACTUAL_CTR[ad])
+        <span class="keyword">if</span> did_click:
+            clicks[ad] += <span class="number">1</span>
+    
+    <span class="comment"># Select winner</span>
+    ctr_a = clicks[<span class="string">'A'</span>] / impressions[<span class="string">'A'</span>]
+    ctr_b = clicks[<span class="string">'B'</span>] / impressions[<span class="string">'B'</span>]
+    win_index = np.argmax([ctr_a, ctr_b])
+    
+    <span class="comment"># Phase 2: Exploitation with ε-greedy</span>
+    regret = <span class="number">0</span>
+    total_reward = <span class="number">0</span>
+    regret_list = []
+    chosen_ads = []
+    
+    <span class="comment"># Set probabilities: winner gets (1-ε), loser gets ε</span>
+    p = [epsilon, epsilon]
+    p[win_index] = <span class="number">1</span> - epsilon
+    
+    <span class="keyword">for</span> i <span class="keyword">in</span> <span class="function">range</span>(n):
+        ad = np.random.choice(ads, p=p)
+        chosen_ads.append(ad)
+        
+        did_click = bernoulli.rvs(ACTUAL_CTR[ad])
+        total_reward += did_click
+        
+        regret += <span class="function">max</span>(ACTUAL_CTR.values()) - ACTUAL_CTR[ad]
+        regret_list.append(regret)
+    
+    <span class="keyword">return</span> {
+        <span class="string">'reward'</span>: total_reward,
+        <span class="string">'regret'</span>: regret,
+        <span class="string">'chosen_ads'</span>: chosen_ads
+    }</code></pre>
+                    </div>
+
+                    <div class="info-box">
+                        <p><strong>Key Takeaway:</strong> Epsilon-Greedy reduces regret by ~89% compared to Random
+                            Selection! It learns from initial exploration and focuses on the better ad.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Comparison Results Image -->
+            <section class="section">
+                <h2>Algorithm Comparison Results</h2>
+                <p>Below is a comprehensive visualization comparing both algorithms across multiple metrics:</p>
+
+                <div class="image-container">
+                    <img src="LAB1_MAB_Comparison.png"
+                        alt="Multi-Armed Bandit Algorithm Comparison - Random Selection vs Epsilon-Greedy by SHREYAS KUMAR (23BAI1008)"
+                        loading="lazy">
+                    <div class="image-caption">
+                        <strong>Figure 1:</strong> Comprehensive comparison of Random Selection and Epsilon-Greedy
+                        algorithms showing cumulative regret, ad selection distribution, and total rewards over 1000
+                        trials.
+                    </div>
+                </div>
+
+                <div class="info-box">
+                    <p><strong>Visual Analysis:</strong></p>
+                    <ul>
+                        <li><strong>Top Row:</strong> Individual cumulative regret curves - Epsilon-Greedy shows much
+                            slower growth</li>
+                        <li><strong>Middle Row:</strong> Ad selection distribution - Epsilon-Greedy correctly focuses on
+                            Ad B (95%)</li>
+                        <li><strong>Bottom Left:</strong> Direct regret comparison - Clear superiority of Epsilon-Greedy
+                        </li>
+                        <li><strong>Bottom Right:</strong> Total reward comparison - Epsilon-Greedy achieves ~35% more
+                            clicks</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Conclusions -->
+            <section class="section">
+                <h2>Conclusions</h2>
+
+                <div class="info-box">
+                    <p><strong>Key Findings:</strong></p>
+                    <ol>
+                        <li><strong>Random Selection</strong> - Simple but inefficient, ~50% regret rate</li>
+                        <li><strong>Epsilon-Greedy</strong> - Learns and adapts, achieves 35% more reward</li>
+                        <li><strong>Optimal Strategy</strong> - Balance exploration (learning) with exploitation
+                            (earning)</li>
+                        <li><strong>Real Applications</strong> - Online advertising, A/B testing, recommendation systems
+                        </li>
+                    </ol>
+                </div>
+
+                <p>As demonstrated in LAB-1, <strong>Epsilon-Greedy significantly outperforms Random Selection</strong>
+                    by intelligently balancing the exploration-exploitation trade-off. The choice of epsilon (ε)
+                    parameter allows fine-tuning based on specific requirements and risk tolerance.</p>
+            </section>
+        </main>
+
+        <footer>
+            <div class="footer-watermark no-copy">
+                <div class="name">SHREYAS KUMAR</div>
+                <div class="reg">23BAI1008</div>
+            </div>
+            <p>LAB-1: Multi-Armed Bandit Problem | BCSE432E - Reinforcement Learning</p>
+            <p>VIT Chennai | Winter Semester 2025-26</p>
+            <p><a href="https://github.com/shkshreyas/Reinforcement-Learning" target="_blank"
+                    style="color: #1a9d8a; text-decoration: none;">📁 GitHub Repository</a></p>
+            <p>© 2025 | All Rights Reserved</p>
+        </footer>
+    </div>
+
+    <script>
+        function copyCode(button) {
+            const codeBlock = button.closest('.code-block').querySelector('code');
+            const text = codeBlock.innerText;
+
+            navigator.clipboard.writeText(text).then(() => {
+                button.textContent = 'Copied!';
+                button.style.background = 'rgba(26, 157, 138, 0.4)';
+
+                setTimeout(() => {
+                    button.textContent = 'Copy';
+                    button.style.background = 'rgba(26, 157, 138, 0.2)';
+                }, 2000);
+            });
+        }
+
+        // Smooth scroll animation for sections
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.section').forEach(section => {
+            section.style.opacity = '0';
+            section.style.transform = 'translateY(30px)';
+            section.style.transition = 'opacity 0.6s ease-out, transform 0.6s ease-out';
+            observer.observe(section);
+        });
+
+        // Prevent inspection and copying of watermark
+        document.addEventListener('contextmenu', function (e) {
+            if (e.target.classList.contains('no-copy') ||
+                e.target.closest('.no-copy') ||
+                e.target.classList.contains('student-info') ||
+                e.target.closest('.student-info')) {
+                e.preventDefault();
+            }
+        });
+    </script>
+</body>
+
+</html>
